@@ -16,8 +16,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -193,7 +196,16 @@ fun PlayerScreen(
     val lifecycleOwner = context as? LifecycleOwner
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) player.pause()
+            when (event) {
+                Lifecycle.Event.ON_STOP -> player.pause()
+                // Re-hide the system bars — immersive mode is dropped whenever the
+                // window loses focus, which otherwise leaves the nav bar stuck on.
+                Lifecycle.Event.ON_RESUME -> (context as? Activity)?.window?.let { w ->
+                    WindowCompat.getInsetsController(w, w.decorView)
+                        .hide(WindowInsetsCompat.Type.systemBars())
+                }
+                else -> {}
+            }
         }
         lifecycleOwner?.lifecycle?.addObserver(observer)
         onDispose { lifecycleOwner?.lifecycle?.removeObserver(observer) }
@@ -232,6 +244,8 @@ fun PlayerScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .background(Color.Black.copy(alpha = 0.55f))
+                        // Keep the row clear of the Android nav/gesture bar.
+                        .windowInsetsPadding(WindowInsets.navigationBars)
                         .padding(12.dp),
                 ) {
                     Text("Up next", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
