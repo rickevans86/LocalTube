@@ -3,6 +3,7 @@ package com.localtube.app.feature.player
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.net.Uri
+import android.view.LayoutInflater
 import android.view.View
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -65,6 +66,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.PlayerView
+import com.localtube.app.R
 import com.localtube.app.data.ContentRepository
 import com.localtube.app.data.SettingsStore
 import com.localtube.app.data.db.VideoEntity
@@ -215,7 +217,10 @@ fun PlayerScreen(
         Column(modifier = Modifier.fillMaxSize()) {
             AndroidView(
                 factory = { ctx ->
-                    PlayerView(ctx).apply {
+                    // Inflated from XML so the surface is a TextureView, which
+                    // resizes reliably after orientation/immersive changes (a
+                    // SurfaceView sometimes left the video in a small box).
+                    (LayoutInflater.from(ctx).inflate(R.layout.player_view, null) as PlayerView).apply {
                         this.player = player
                         useController = true
                         keepScreenOn = true
