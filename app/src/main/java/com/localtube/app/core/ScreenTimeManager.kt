@@ -20,6 +20,7 @@ class ScreenTimeManager(
         if (s.bedtimeEnabled && inBedtime(s.bedtimeStartMinutes, s.bedtimeEndMinutes)) {
             return LockStatus.Bedtime
         }
+        if (!s.screenTimeEnabled) return LockStatus.Allowed(Long.MAX_VALUE)
         val usedMs = watchDao.watchedMsSince(startOfToday())
         val limitMs = s.dailyLimitMinutes * 60_000L
         val remaining = (limitMs - usedMs).coerceAtLeast(0)

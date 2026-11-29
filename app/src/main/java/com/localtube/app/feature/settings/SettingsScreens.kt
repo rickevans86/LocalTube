@@ -77,6 +77,7 @@ class SettingsViewModel(
         SharingStarted.WhileSubscribed(5_000),
         com.localtube.app.data.AppSettings(
             hasPin = false,
+            screenTimeEnabled = true,
             dailyLimitMinutes = 120,
             bedtimeEnabled = false,
             bedtimeStartMinutes = 19 * 60 + 30,
@@ -111,6 +112,10 @@ class SettingsViewModel(
 
     fun setDailyLimit(minutes: Int) {
         viewModelScope.launch { settingsStore.setDailyLimit(minutes) }
+    }
+
+    fun setScreenTimeEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsStore.setScreenTimeEnabled(enabled) }
     }
 
     fun setBedtime(enabled: Boolean, start: Int, end: Int) {
@@ -180,7 +185,11 @@ fun SettingsScreen(
             }
         }
         SettingsRow("Scan movies & TV shows", "Match posters · fix mismatches", onOpenScanMatch)
-        SettingsRow("Screen time", "${settings.dailyLimitMinutes} min/day", onOpenScreenTime)
+        SettingsRow(
+            "Screen time",
+            if (settings.screenTimeEnabled) "${settings.dailyLimitMinutes} min/day" else "Off",
+            onOpenScreenTime,
+        )
         UpNextControl(
             heightDp = settings.upNextHeightDp,
             count = settings.upNextCount,
@@ -252,7 +261,6 @@ private suspend fun startInstall(context: Context, tag: String, url: String): Up
     return UpdateUi.Installing
 }
 
-@Composable
 private val AUDIO_LANGUAGES = listOf(
     "" to "Default",
     "en" to "English",
@@ -480,23 +488,52 @@ fun ScreenTimeScreen(container: AppContainer, onBack: () -> Unit) {
             Text("Screen time", fontSize = 26.sp, fontWeight = FontWeight.Bold)
         }
 
-        Column(
-            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(Color.White).padding(22.dp),
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(Color.White)
+                .padding(22.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Daily limit", fontWeight = FontWeight.Bold, color = Color.Gray)
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(22.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Stepper("−") { vm.setDailyLimit((settings.dailyLimitMinutes - 15).coerceAtLeast(0)) }
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Limit screen time", fontWeight = FontWeight.Bold)
                 Text(
-                    formatMinutes(settings.dailyLimitMinutes),
-                    fontSize = 40.sp,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f),
+                    if (settings.screenTimeEnabled) "Daily limit is on" else "No daily limit",
+                    fontSize = 13.sp,
+                    color = Color.Gray,
                 )
-                Stepper("+") { vm.setDailyLimit(settings.dailyLimitMinutes + 15) }
+            }
+            Switch(
+                checked = settings.screenTimeEnabled,
+                onCheckedChange = { vm.setScreenTimeEnabled(it) },
+            )
+        }
+
+        if (settings.screenTimeEnabled) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 16.dp)
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White)
+                    .padding(22.dp),
+            ) {
+                Text("Daily limit", fontWeight = FontWeight.Bold, color = Color.Gray)
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(22.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Stepper("−") { vm.setDailyLimit((settings.dailyLimitMinutes - 15).coerceAtLeast(0)) }
+                    Text(
+                        formatMinutes(settings.dailyLimitMinutes),
+                        fontSize = 40.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Stepper("+") { vm.setDailyLimit(settings.dailyLimitMinutes + 15) }
+                }
             }
         }
 

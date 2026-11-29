@@ -17,6 +17,7 @@ private val Context.dataStore by preferencesDataStore(name = "localtube_settings
 
 data class AppSettings(
     val hasPin: Boolean,
+    val screenTimeEnabled: Boolean,
     val dailyLimitMinutes: Int,
     val bedtimeEnabled: Boolean,
     val bedtimeStartMinutes: Int,
@@ -39,6 +40,7 @@ class SettingsStore(private val context: Context) {
     private object Keys {
         val PIN_HASH = stringPreferencesKey("pin_hash")
         val PIN_SALT = stringPreferencesKey("pin_salt")
+        val SCREEN_TIME_ON = booleanPreferencesKey("screen_time_enabled")
         val DAILY_LIMIT = intPreferencesKey("daily_limit_minutes")
         val BEDTIME_ON = booleanPreferencesKey("bedtime_enabled")
         val BEDTIME_START = intPreferencesKey("bedtime_start_minutes")
@@ -62,6 +64,7 @@ class SettingsStore(private val context: Context) {
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
         AppSettings(
             hasPin = p[Keys.PIN_HASH] != null,
+            screenTimeEnabled = p[Keys.SCREEN_TIME_ON] ?: true,
             dailyLimitMinutes = p[Keys.DAILY_LIMIT] ?: 120,
             bedtimeEnabled = p[Keys.BEDTIME_ON] ?: false,
             bedtimeStartMinutes = p[Keys.BEDTIME_START] ?: (19 * 60 + 30),
@@ -96,6 +99,9 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setDailyLimit(minutes: Int) =
         context.dataStore.edit { it[Keys.DAILY_LIMIT] = minutes.coerceIn(0, 24 * 60) }
+
+    suspend fun setScreenTimeEnabled(enabled: Boolean) =
+        context.dataStore.edit { it[Keys.SCREEN_TIME_ON] = enabled }
 
     suspend fun setBedtime(enabled: Boolean, startMinutes: Int, endMinutes: Int) =
         context.dataStore.edit {
